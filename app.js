@@ -35,7 +35,7 @@ const ACTIONS = {
   'new-gasto': () => formTx(null, { type: 'gasto' }), 'new-ingreso': () => formTx(null, { type: 'ingreso', categoryId: 'sueldo', method: 'transferencia' }),
   'new-tarjeta': () => formCard(null), 'new-deuda': () => formDebt(null), 'new-meses': () => formInstallment(null), 'new-rec': () => formRecurring(null), 'new-cat': () => formCategory(null), 'new-acc': () => formAccount(null), 'new-budget': () => formBudget(null), 'plan': () => openPlan(),
   'new-pago-tarjeta': () => formTx(null, { type: 'pago_tarjeta', targetId: (S.data.cards[0] || {}).id, method: 'transferencia' }), 'new-pago-deuda': () => formTx(null, { type: 'pago_deuda', targetId: (S.data.debts[0] || {}).id, method: 'transferencia' }),
-  'new-ahorro': () => formTx(null, { type: 'ahorro', method: 'transferencia' }), 'new-transfer': () => formTx(null, { type: 'transferencia', method: 'transferencia', targetId: (S.data.accounts[1] || {}).id }),
+  'new-ahorro': () => formTx(null, { type: 'ahorro', method: 'transferencia' }), 'new-transfer': () => formMover(), 'mover': () => formMover(),
   'add': () => openAddSheet(),
   'export': exportJSON,
   'clear-demo': () => confirmBox('¿Borrar los datos de demostración?', 'Se eliminan movimientos, tarjetas, deudas y recurrentes de ejemplo. Las categorías se quedan para que empieces desde cero.', () => { S.data = emptyData(); saveData(); S.month = thisMonth(); render(); toast('Listo, empieza desde cero'); }, 'Borrar'),

@@ -16,19 +16,49 @@ function openDrawer({ title, eyebrow, body, onSave, onDelete, saveLabel = 'Guard
   const first = form.querySelector('input:not([type=hidden]):not([type=radio]),select'); if (first && innerWidth > 900) first.focus();
   return dr;
 }
+/* Campos de dinero: solo números. Quita letras, espacios, comas y $; deja un solo punto decimal. */
+function cleanMoney(v, int) {
+  let s = String(v == null ? '' : v).replace(/,/g, '').replace(/[^0-9.]/g, '');
+  if (int) return s.replace(/\./g, '');
+  const i = s.indexOf('.'); if (i >= 0) s = s.slice(0, i + 1) + s.slice(i + 1).replace(/\./g, '');
+  return s;
+}
+function moneyNum(v, int) { const s = cleanMoney(v, int); return s === '' || s === '.' ? null : Number(s); }
+(function () {
+  const isM = el => el && el.matches && el.matches('input[data-money]');
+  const fix = el => {
+    const int = el.dataset.money === 'int'; const old = el.value; const c = cleanMoney(old, int); if (c === old) return;
+    let pos = null; try { pos = el.selectionStart; } catch (e) {}
+    const keep = pos == null ? null : cleanMoney(old.slice(0, pos), int).length;
+    el.value = c; if (keep != null) { try { el.setSelectionRange(keep, keep); } catch (e) {} }
+  };
+  document.addEventListener('beforeinput', e => {
+    const el = e.target; if (!isM(el) || e.inputType !== 'insertText' || e.data == null) return;
+    if (/[^0-9.,\s$]/.test(e.data) || (el.dataset.money === 'int' && /[.,]/.test(e.data))) e.preventDefault();
+  }, true);
+  document.addEventListener('input', e => { if (isM(e.target)) fix(e.target); }, true);
+  document.addEventListener('change', e => { if (isM(e.target)) fix(e.target); }, true);
+  document.addEventListener('focusout', e => { if (isM(e.target)) { fix(e.target); if (e.target.value === '.') e.target.value = ''; } }, true);
+  document.addEventListener('paste', e => {
+    const el = e.target; if (!isM(el)) return; const t = (e.clipboardData || window.clipboardData || {}).getData; if (!t) return;
+    e.preventDefault(); const txt = cleanMoney((e.clipboardData || window.clipboardData).getData('text'), el.dataset.money === 'int');
+    const a = el.selectionStart == null ? el.value.length : el.selectionStart, b = el.selectionEnd == null ? a : el.selectionEnd;
+    el.value = el.value.slice(0, a) + txt + el.value.slice(b); fix(el); el.dispatchEvent(new Event('input', { bubbles: true }));
+  }, true);
+})();
 function readForm(form) {
   const o = {};
   form.querySelectorAll('[name]').forEach(el => {
     if (el.type === 'radio') { if (el.checked) o[el.name] = el.value; else if (!(el.name in o)) o[el.name] = o[el.name]; return; }
     if (el.type === 'checkbox') { o[el.name] = el.checked; return; }
-    o[el.name] = el.type === 'number' ? (el.value === '' ? null : Number(el.value)) : el.value.trim();
+    o[el.name] = el.hasAttribute('data-money') ? moneyNum(el.value, el.dataset.money === 'int') : el.type === 'number' ? (el.value === '' ? null : Number(el.value)) : el.value.trim();
   });
   return o;
 }
 const F = {
   text: (n, l, v = '', ph = '', extra = '') => `<div class="f"><label for="fx-${n}">${l}</label><input class="inp" id="fx-${n}" name="${n}" value="${esc(v)}" placeholder="${esc(ph)}" ${extra}></div>`,
-  num: (n, l, v = '', ph = '', extra = '') => `<div class="f"><label for="fx-${n}">${l}</label><input class="inp" id="fx-${n}" name="${n}" type="number" inputmode="decimal" step="any" value="${v ?? ''}" placeholder="${esc(ph)}" ${extra}></div>`,
-  amount: (n, v = '') => `<div class="f amt-f"><label for="fx-${n}">Monto</label><div class="amt-box"><span class="amt-cur" aria-hidden="true">$</span><input class="inp amount" id="fx-${n}" name="${n}" type="number" inputmode="decimal" step="any" min="0" value="${v ?? ''}" placeholder="0" required><span class="amt-code" aria-hidden="true">MXN</span></div><div class="amt-quick" role="group" aria-label="Sumar rápido">${[50, 100, 500, 1000].map(x => `<button type="button" data-plus="${x}">+${x.toLocaleString('es-MX')}</button>`).join('')}<button type="button" data-plus="0" class="clr">Borrar</button></div></div>`,
+  num: (n, l, v = '', ph = '', extra = '') => `<div class="f"><label for="fx-${n}">${l}</label><input class="inp" id="fx-${n}" name="${n}" type="text" inputmode="${['cutDay', 'payDay', 'day', 'months'].includes(n) ? 'numeric' : 'decimal'}" data-money="${['cutDay', 'payDay', 'day', 'months'].includes(n) ? 'int' : 'dec'}" autocomplete="off" value="${v ?? ''}" placeholder="${esc(ph)}" ${extra.replace(/\s*(min|max)="[^"]*"/g, '')}></div>`,
+  amount: (n, v = '') => `<div class="f amt-f"><label for="fx-${n}">Monto</label><div class="amt-box"><span class="amt-cur" aria-hidden="true">$</span><input class="inp amount" id="fx-${n}" name="${n}" type="text" inputmode="decimal" data-money="dec" autocomplete="off" value="${v ?? ''}" placeholder="0" required><span class="amt-code" aria-hidden="true">MXN</span></div><div class="amt-quick" role="group" aria-label="Sumar rápido">${[50, 100, 500, 1000].map(x => `<button type="button" data-plus="${x}">+${x.toLocaleString('es-MX')}</button>`).join('')}<button type="button" data-plus="0" class="clr">Borrar</button></div></div>`,
   date: (n, l, v) => `<div class="f"><label for="fx-${n}">${l}</label><input class="inp" id="fx-${n}" name="${n}" type="date" value="${v || todayISO()}"></div>`,
   month: (n, l, v) => `<div class="f"><label for="fx-${n}">${l}</label><input class="inp" id="fx-${n}" name="${n}" type="month" value="${v || thisMonth()}"></div>`,
   sel: (n, l, opts, v, hint = '') => `<div class="f" data-f="${n}"><label for="fx-${n}">${l}</label><select class="sel" id="fx-${n}" name="${n}">${opts.map(([k, t]) => `<option value="${k}"${String(k) === String(v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>${hint ? `<div class="hint">${hint}</div>` : ''}</div>`,
@@ -106,7 +136,7 @@ function bindCombo(form, name, cfg0 = {}) {
     const ex = cfg.extra;
     list.innerHTML = `<div class="cb-ask" role="dialog" aria-label="Confirmar ${cfg.noun} ${cfg.adj}"><p>¿Guardar <b>«${esc(nm)}»</b> como ${cfg.noun} ${cfg.adj}?</p>
       ${cfg.types ? `<div class="cb-type" role="radiogroup" aria-label="Tipo de ${cfg.noun}">${cfg.types.map(([k, l]) => `<button type="button" data-t="${k}" aria-pressed="false">${l}</button>`).join('')}</div>` : ''}
-      ${ex ? `<label class="cb-extra"><span>${ex.label}</span><span class="cb-extra-box"><i aria-hidden="true">$</i><input class="inp" type="number" inputmode="decimal" step="any" min="0" placeholder="${esc(ex.ph || '0')}" value="${ex.value ? ex.value() || '' : ''}"></span></label>` : ''}
+      ${ex ? `<label class="cb-extra"><span>${ex.label}</span><span class="cb-extra-box"><i aria-hidden="true">$</i><input class="inp" type="text" inputmode="decimal" data-money="dec" autocomplete="off" placeholder="${esc(ex.ph || '0')}" value="${ex.value ? ex.value() || '' : ''}"></span></label>` : ''}
       <div class="cb-acts"><button type="button" class="btn quiet sm" data-a="no">Cancelar</button><button type="button" class="btn primary sm" data-a="si">${icon('check')}Sí, guardar</button></div></div>`;
     let type = cfg.types ? (cfg.guess ? cfg.guess(nm) : cfg.types[0][0]) : null;
     const mark = () => list.querySelectorAll('[data-t]').forEach(b => { b.classList.toggle('on', b.dataset.t === type); b.setAttribute('aria-pressed', b.dataset.t === type); });
@@ -164,6 +194,41 @@ function quickDebt(name, _type, total) {
   return d.id;
 }
 function need(form, ok, msg) { if (!ok) { toast(msg); return false; } return true; }
+
+/* ---------- Mover dinero entre mis cuentas ---------- */
+function formMover(preset = {}) {
+  const A = S.data.accounts;
+  if (A.length < 2) { toast('Para mover dinero necesitas al menos dos cuentas. Agrega la otra.'); formAccount(null); return; }
+  const from = preset.accountId || (mainAccount() || A[0]).id;
+  const to = preset.targetId || (A.find(a => a.id !== from) || {}).id;
+  const body = `<p class="hint mv-intro">Pasaste dinero de una cuenta a otra. No cuenta como gasto ni como ingreso: solo cambia cuánto hay en cada cuenta.</p>
+    ${F.amount('amount', preset.amount)}
+    <div class="mv-pair"><div class="fr">${F.sel('accountId', 'De la cuenta', accOpts(), from)}${F.sel('targetId', 'A la cuenta', accOpts(), to)}</div><button type="button" class="btn quiet sm mv-swap" data-swap aria-label="Invertir las cuentas">${icon('swap')}Invertir</button></div>
+    <div class="mv-live" aria-live="polite"></div>
+    <div class="fr">${F.date('date', 'Fecha', preset.date)}${F.text('desc', 'Nota (opcional)', '', 'Ej. Para la renta')}</div>`;
+  const dr = openDrawer({ title: 'Mover dinero', eyebrow: 'Entre mis cuentas', body, saveLabel: 'Mover',
+    onSave: (o, form) => {
+      if (!need(form, o.amount > 0, 'Escribe cuánto dinero moviste')) return;
+      if (!need(form, o.accountId && o.targetId, 'Elige las dos cuentas')) return;
+      if (!need(form, o.accountId !== o.targetId, 'Elige dos cuentas distintas')) return;
+      const a = byId(A, o.accountId), b = byId(A, o.targetId); const date = o.date || todayISO();
+      const left = a ? accountBalanceAt(a, date) - o.amount : 0;
+      const tx = { id: uid(), type: 'transferencia', date, desc: o.desc || `De ${a.name} a ${b.name}`, amount: o.amount, method: 'transferencia', accountId: o.accountId, targetId: o.targetId, categoryId: null, fixed: false, fromFreelance: false, notes: '' };
+      S.data.transactions.push(tx); saveData(); closeDrawer(); render();
+      dispatchEvent(new CustomEvent('rm:tx', { detail: tx }));
+      toast(`Movido ${money2(o.amount)} de ${a.name} a ${b.name}${left < 0 ? ' · ojo: ' + a.name + ' queda en negativo' : ''}`);
+    } });
+  const form = dr.querySelector('form'); const live = form.querySelector('.mv-live');
+  const paint = () => {
+    const o = readForm(form); const a = byId(A, o.accountId), b = byId(A, o.targetId); const amt = o.amount > 0 ? o.amount : 0; const d = o.date || todayISO();
+    if (!a || !b) { live.innerHTML = ''; return; }
+    const row = (x, sign) => { const now = accountBalanceAt(x, d); return `<div class="mv-r"><b>${esc(x.name)}</b><span class="num">${money2(now)}</span><i aria-hidden="true">→</i><span class="num ${amt ? (sign < 0 && now - amt < 0 ? 'neg' : 'pos') : ''}">${money2(now + sign * amt)}</span></div>`; };
+    live.innerHTML = a.id === b.id ? '<div class="hint">Elige dos cuentas distintas.</div>' : row(a, -1) + row(b, 1);
+  };
+  form.addEventListener('input', paint); form.addEventListener('change', paint);
+  form.querySelector('[data-swap]').addEventListener('click', () => { const f = form.querySelector('[name=accountId]'), t = form.querySelector('[name=targetId]'); const x = f.value; f.value = t.value; t.value = x; paint(); });
+  paint();
+}
 
 /* ---------- Movimiento ---------- */
 function formTx(t, preset = {}) {

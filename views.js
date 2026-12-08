@@ -58,6 +58,7 @@ function viewInicio() {
     </div>
   </section>
   ${disponibleHTML(ym)}
+  ${accountsStrip(ym)}
   <section class="quickgrid" aria-label="Registrar">${ADD_OPTS.slice(0, 4).map(([act, tt, sub, ic, tone]) => `<button class="addopt" data-act="${act}" style="--tone:var(--${tone})"><span class="blob">${icon(ic)}</span><b>${tt}</b><small>${sub}</small></button>`).join('')}<button class="addopt more" data-act="add"><span class="blob">${icon('more')}</span><b>Otra cosa</b><small>Ahorro, transferencia…</small></button></section>
   <section class="stats g4">
     <div class="stat pos"><div class="lb"><i></i>Ingresos</div><div class="v num">${money2(s.ingresos)}</div><div class="s">${s.count ? 'recibidos este mes' : 'sin movimientos'}</div></div>
@@ -249,7 +250,7 @@ function quincenasHTML(bs) {
   const opt = r => `<option value="">Sin asignar</option>${pays.map(p => `<option value="${p.id}"${p.id === r.pay ? ' selected' : ''}>${esc(p.name)}${fold(p.name).includes(fold(p.kind)) ? '' : ` · ${p.kind}`}</option>`).join('')}`;
   const paid = qPaid();
   const field = (cls, lbl, k, r, v) => { const pk = `${r.id}:${k}`, on = k !== 'm' && paid[pk];
-    return `<div class="qz-f ${cls}${on ? ' paid' : ''}"><small>${lbl}${k !== 'm' ? `<em class="qz-ptag">${on ? 'pagado' : 'falta'}</em>` : ''}</small><span class="qz-in">${k !== 'm' ? `<button type="button" class="qz-chk" data-chk="${pk}" role="checkbox" aria-checked="${!!on}" aria-label="Marcar ${lbl.replace(/<[^>]+>/g, '')} de ${esc(r.name)} como pagado">${icon('check')}</button>` : ''}<i>$</i><input class="qn" type="number" inputmode="decimal" min="0" step="any" data-q="${k}" data-id="${r.id}" value="${v}" aria-label="${lbl.replace(/<[^>]+>/g, '')} de ${esc(r.name)}"></span></div>`; };
+    return `<div class="qz-f ${cls}${on ? ' paid' : ''}"><small>${lbl}${k !== 'm' ? `<em class="qz-ptag">${on ? 'pagado' : 'falta'}</em>` : ''}</small><span class="qz-in">${k !== 'm' ? `<button type="button" class="qz-chk" data-chk="${pk}" role="checkbox" aria-checked="${!!on}" aria-label="Marcar ${lbl.replace(/<[^>]+>/g, '')} de ${esc(r.name)} como pagado">${icon('check')}</button>` : ''}<i>$</i><input class="qn" type="text" inputmode="decimal" data-money="dec" autocomplete="off" data-q="${k}" data-id="${r.id}" value="${v}" aria-label="${lbl.replace(/<[^>]+>/g, '')} de ${esc(r.name)}"></span></div>`; };
   const q2c = col('#3884B0');
   return `<section class="qz qz-tab" id="qz" style="--q1:var(--berry);--q2:${q2c}">
     <div class="card qz-card">
@@ -273,7 +274,7 @@ function quincenasHTML(bs) {
       ${[[0, '1ª quincena', `1 al 15`, i1, 'q1'], [1, '2ª quincena', `16 al ${last}`, i2, 'q2']].map(([n, t, d, inc, c]) => `<div class="qz-qt ${c}" data-qt="${n}">
         <div class="qz-qh"><b>${t}</b><span>${d}</span></div>
         <div class="qz-big num" data-need>$0</div><div class="qz-cap">lo que necesitas</div>
-        <label class="qz-inc"><small>Lo que entra</small><span class="qz-in"><i>$</i><input class="qn" type="number" inputmode="decimal" min="0" step="any" data-qi="${n}" value="${inc}"></span></label>
+        <label class="qz-inc"><small>Lo que entra</small><span class="qz-in"><i>$</i><input class="qn" type="text" inputmode="decimal" data-money="dec" autocomplete="off" data-qi="${n}" value="${inc}"></span></label>
         <div class="qz-meter"><i></i></div>
         <div class="qz-badge" data-badge></div>
         <div class="qz-paid"><div class="qz-paid-h"><span>${icon('check')}Pagado <b data-pd>$0</b></span><span>Falta <b data-pf>$0</b></span></div><div class="qz-paid-bar"><i data-pbar></i></div><small data-pn></small></div>
@@ -560,6 +561,17 @@ function incomeBlock(ym, s) {
   </div>`;
 }
 
+/* Cuánto llevo en cada cuenta + botón para mover dinero entre ellas */
+function accountsStrip(ym) {
+  const A = S.data.accounts; if (!A.length) return '';
+  const cur = ym === thisMonth(); const total = A.reduce((t, a) => t + accountNow(a, ym), 0);
+  const moved = a => { let i = 0, o = 0; S.data.transactions.forEach(t => { if (t.type !== 'transferencia' || !inMonth(t, ym)) return; if (t.targetId === a.id) i += t.amount; if (t.accountId === a.id) o += t.amount; }); return { i, o }; };
+  const cells = A.map(a => { const m = moved(a); return `<div class="acc-cell"><span class="ic">${icon(a.type === 'efectivo' ? 'coins' : 'bank')}</span><div><b>${esc(a.name)}</b><span class="num big-n${accountNow(a, ym) < 0 ? ' neg' : ''}">${money2(accountNow(a, ym))}</span>${m.i || m.o ? `<small>Movido en ${monthShort(ym)}: ${m.i ? `<em class="pos">+${money0(m.i)}</em>` : ''}${m.i && m.o ? ' · ' : ''}${m.o ? `<em class="neg">−${money0(m.o)}</em>` : ''}</small>` : '<small>Sin movimientos entre cuentas</small>'}</div></div>`; }).join('');
+  return `<section class="card accs" aria-label="Cuánto llevo en cada cuenta"><div class="ch"><h2>Cuánto llevo en cada cuenta</h2><button class="btn secondary sm" data-act="mover">${icon('swap')}Mover dinero</button></div>
+    <div class="acc-grid">${cells}</div>
+    <div class="acc-total"><span>Total en tus cuentas${cur ? ' hoy' : ' al cierre'}</span><b class="num">${money2(total)}</b></div></section>`;
+}
+
 /* Inicio: la cuenta principal (HSBC por defecto), sin sumar las demás */
 function mainAccountLedger(ym) {
   const ma = mainAccount();
@@ -573,9 +585,9 @@ function viewAjustes() {
   return `
   <div class="ph"><div><div class="eyebrow">Configura</div><h1>Cuentas y ajustes</h1><p>Tus cuentas y apps (HSBC, Nu, Ualá, Mercado Pago…), respaldo de datos y datos de demostración.</p></div><div class="acts"><button class="btn primary" data-act="new-acc">${icon('plus')}<span>Agregar cuenta</span></button></div></div>
   <section class="g2">
-    <div class="card"><div class="ch"><h2>Cuentas</h2><span class="tag">${S.data.accounts.length}</span></div><div class="list">${S.data.accounts.length ? S.data.accounts.map(a => { const f = accountFlow(a, ym), main = mainAccount() === a; return `<div class="row click" data-acc="${a.id}"><span class="ic" style="--cat:var(--green);--cat-soft:var(--green-soft)">${icon(a.type === 'efectivo' ? 'coins' : 'bank')}</span><div class="tx"><b>${esc(a.name)}${main ? ' <span class="tag good">En Inicio</span>' : ''}</b><span>Entró ${money0(f.in)} · Salió ${money0(f.out)} en ${monthShort(ym)}</span></div><div class="am">${money0(accountNow(a, ym))}<small>${ym === thisMonth() ? 'hoy, aprox.' : 'al cierre de ' + monthShort(ym)}</small></div></div>`; }).join('') : '<div class="empty"><h3>Sin cuentas</h3><p>Agrega tus cuentas para saber cuánto tiene cada una.</p></div>'}</div>
+    <div class="card"><div class="ch"><h2>Cuentas</h2><span class="tag">${S.data.accounts.length}</span><button class="btn secondary sm" data-act="mover" style="margin-left:auto">${icon('swap')}Mover dinero</button></div><div class="list">${S.data.accounts.length ? S.data.accounts.map(a => { const f = accountFlow(a, ym), main = mainAccount() === a; return `<div class="row click" data-acc="${a.id}"><span class="ic" style="--cat:var(--green);--cat-soft:var(--green-soft)">${icon(a.type === 'efectivo' ? 'coins' : 'bank')}</span><div class="tx"><b>${esc(a.name)}${main ? ' <span class="tag good">En Inicio</span>' : ''}</b><span>Entró ${money0(f.in)} · Salió ${money0(f.out)} en ${monthShort(ym)}</span></div><div class="am">${money0(accountNow(a, ym))}<small>${ym === thisMonth() ? 'hoy, aprox.' : 'al cierre de ' + monthShort(ym)}</small></div></div>`; }).join('') : '<div class="empty"><h3>Sin cuentas</h3><p>Agrega tus cuentas para saber cuánto tiene cada una.</p></div>'}</div>
       ${missingMyAccounts().length ? `<div class="acc-suggest"><p>Agrega de un jalón las que te faltan: <b>${missingMyAccounts().join(', ')}</b>. Luego tocas cada una para poner cuánto tiene.</p><button class="btn secondary sm" data-act="add-my-accs">${icon('plus')}Agregar ${missingMyAccounts().length === 1 ? 'esa cuenta' : `esas ${missingMyAccounts().length} cuentas`}</button></div>` : ''}
-      <div class="f"><label for="goal">Meta de ahorro mensual</label><input class="inp" id="goal" type="number" min="0" step="100" value="${S.data.savingsGoal || ''}" placeholder="Ej. 3000"></div></div>
+      <div class="f"><label for="goal">Meta de ahorro mensual</label><input class="inp" id="goal" type="text" inputmode="decimal" data-money="dec" autocomplete="off" value="${S.data.savingsGoal || ''}" placeholder="Ej. 3000"></div></div>
     <div class="card"><div class="ch"><h2>Datos</h2></div>
       ${S.data.demo ? `<p>Estás viendo <b>datos de demostración</b>. Cuando quieras empezar con tus finanzas reales, bórralos y comienza desde cero. Las categorías se conservan.</p><button class="btn danger" data-act="clear-demo" style="align-self:flex-start">${icon('trash')}Borrar datos de demostración</button>` : `<p>Tus datos se guardan en este navegador. Descarga un respaldo de vez en cuando.</p>`}
       <div class="chips"><button class="btn secondary sm" data-act="export">${icon('download')}Exportar respaldo</button><label class="btn secondary sm">${icon('upload')}Importar respaldo<input type="file" id="import" accept="application/json" hidden></label>${!S.data.demo ? `<button class="btn quiet sm" data-act="load-demo">Cargar datos demo</button>` : ''}<button class="btn danger sm" data-act="reset">Empezar de cero</button></div>
@@ -585,7 +597,7 @@ function viewAjustes() {
 }
 function bindAjustes(root) {
   if (typeof bindCloudCard === 'function') bindCloudCard(root);
-  root.querySelector('#goal').addEventListener('change', e => { S.data.savingsGoal = Number(e.target.value) || 0; saveData(); toast('Meta guardada'); });
+  root.querySelector('#goal').addEventListener('change', e => { S.data.savingsGoal = moneyNum(e.target.value) || 0; saveData(); toast('Meta guardada'); });
   root.querySelector('#import').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (!d.transactions || !d.categories) throw 0; d.version = 1; S.data = { ...emptyData(), ...d }; saveData(); render(); toast('Respaldo importado'); } catch (err) { toast('El archivo no es un respaldo válido'); } }; r.readAsText(f); });
 }
 
