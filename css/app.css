@@ -1568,3 +1568,26 @@ html,body{overflow-x:clip}
 .dd-list li{min-width:0}.dd-list li span,.dd-list li small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dd-grid>div{min-width:0}
 .dd-tg.goo-tabs button.on{background:transparent}
+
+/* ===== Lo que entró este mes (Inicio) ===== */
+.inc-hero{background:var(--sprout);color:#2E3110;border:1.5px solid var(--edge);border-radius:20px;padding:16px 18px 14px;box-shadow:4px 4px 0 var(--hard);display:grid;gap:6px;cursor:pointer;position:relative;overflow:hidden;transition:transform .14s var(--press),box-shadow .14s var(--press)}
+.inc-hero:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--hard)}
+.inc-hero::after{content:"";position:absolute;right:-30px;top:-40px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.18);pointer-events:none}
+.inc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;position:relative}
+.inc-top span{display:flex;align-items:center;gap:6px;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+.inc-top span .i{width:16px;height:16px;padding:2px;border-radius:50%;background:#2E3110;color:var(--sprout)}
+.inc-top em{font-style:normal;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.45);white-space:nowrap}
+.inc-top em.down{color:#7A1F35}
+.inc-hero > b{font-family:var(--display);font-size:clamp(40px,5vw,54px);line-height:.95;font-weight:700;letter-spacing:-.02em;position:relative}
+.inc-bar{display:flex;height:10px;border-radius:999px;overflow:hidden;gap:2px;background:rgba(46,49,16,.15);position:relative}
+.inc-bar i{display:block;background:var(--c);min-width:4px;transform-origin:0 50%;animation:incGrow .8s var(--bounce) both}
+@keyframes incGrow{from{transform:scaleX(0)}}
+.inc-chips{display:flex;flex-wrap:wrap;gap:6px;position:relative}
+.inc-chips span{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.5)}
+.inc-chips span i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.inc-hero small{font-size:11.5px;color:rgba(46,49,16,.78);position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inc-hero.none{background:var(--surface);color:var(--ink)}
+.inc-hero.none .inc-top span .i{background:var(--sprout);color:#2E3110}
+.inc-hero.none small{color:var(--ink-3)}
+.inc-hero .btn{justify-self:start;position:relative}
+@media (prefers-reduced-motion:reduce){.inc-bar i{animation:none}}
